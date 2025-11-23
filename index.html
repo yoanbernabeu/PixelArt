@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel Studio | Challenge</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- VARIABLES & RESET --- */
+        :root {
+            --bg-dark: #121212;
+            --bg-card: #1C1C1C;
+            --bg-panel: #242424;
+            --accent: #3ECF8E; /* Supabase Green */
+            --accent-glow: rgba(62, 207, 142, 0.4);
+            --text-main: #EDEDED;
+            --text-muted: #888888;
+            --border: #333333;
+            --cell-size: 30px;
+            --grid-gap: 2px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background-image: radial-gradient(circle at 50% 0%, #2a2a2a 0%, #121212 60%);
+        }
+
+        /* --- UI COMPONENTS --- */
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        header { text-align: center; }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: -1px;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(120deg, #fff, #888);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            background: rgba(255,255,255,0.05);
+            padding: 4px 12px;
+            border-radius: 20px;
+            display: inline-block;
+            border: 1px solid var(--border);
+        }
+
+        /* --- TOOLBAR --- */
+        .toolbar {
+            display: flex;
+            gap: 1.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 10px 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
+        .tool-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Custom Color Picker Styling */
+        .color-wrapper {
+            position: relative;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 2px solid var(--border);
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .color-wrapper:hover {
+            transform: scale(1.1);
+            border-color: var(--text-main);
+        }
+
+        input[type="color"] {
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            cursor: pointer;
+            border: none;
+        }
+
+        /* Buttons */
+        button {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background: var(--bg-panel);
+            border-color: var(--text-muted);
+        }
+
+        button.danger {
+            color: #ff5c5c;
+            border-color: rgba(255, 92, 92, 0.3);
+        }
+        button.danger:hover {
+            background: rgba(255, 92, 92, 0.1);
+            box-shadow: 0 0 10px rgba(255, 92, 92, 0.2);
+        }
+
+        /* --- GRID SYSTEM --- */
+        .grid-wrapper {
+            position: relative;
+            padding: 10px;
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            box-shadow: 0 20px 50px -10px rgba(0,0,0,0.5);
+        }
+
+        /* The Glow Effect */
+        .grid-wrapper::before {
+            content: '';
+            position: absolute;
+            top: -2px; left: -2px; right: -2px; bottom: -2px;
+            background: linear-gradient(45deg, var(--accent), transparent 40%);
+            z-index: -1;
+            border-radius: 18px;
+            opacity: 0.5;
+            filter: blur(10px);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(16, 1fr);
+            gap: var(--grid-gap);
+        }
+
+        .pixel {
+            width: var(--cell-size);
+            height: var(--cell-size);
+            background-color: #2a2a2a;
+            border-radius: 2px;
+            cursor: pointer;
+            transition: background-color 0.1s ease, transform 0.1s;
+        }
+
+        .pixel:hover {
+            transform: scale(0.95);
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1);
+        }
+
+        /* --- NOTIFICATIONS --- */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            background: var(--accent);
+            color: #000;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* --- RESPONSIVE ADJUSTMENTS --- */
+        @media (max-width: 600px) {
+            :root {
+                --cell-size: 5.5vw; /* Responsive cell size */
+                --grid-gap: 1px;
+            }
+
+            .container {
+                gap: 1rem;
+                padding: 10px;
+                width: 100%;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .toolbar {
+                padding: 8px 15px;
+                gap: 1rem;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .grid-wrapper {
+                padding: 5px;
+                box-shadow: 0 10px 30px -5px rgba(0,0,0,0.5);
+            }
+            
+            /* Ensure grid doesn't overflow */
+            .grid {
+                touch-action: none; /* Important for touch drawing */
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Pixel<span style="color: var(--accent);">Forge</span></h1>
+            <p class="subtitle">16x16 GRID • LOCAL STORAGE</p>
+        </header>
+
+        <div class="toolbar">
+            <div class="tool-group">
+                <div class="color-wrapper" title="Changer la couleur">
+                    <input type="color" id="colorPicker" value="#3ECF8E">
+                </div>
+                <label>Couleur</label>
+            </div>
+            <div style="width: 1px; height: 20px; background: var(--border);"></div>
+            <div class="tool-group">
+                <button id="eraserBtn">Gomme</button>
+                <button id="clearBtn" class="danger">Reset</button>
+            </div>
+        </div>
+
+        <div class="grid-wrapper">
+            <div class="grid" id="pixelGrid">
+                </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Dessin sauvegardé !</div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const GRID_SIZE = 16;
+        const STORAGE_KEY = 'pixel_art_data_v1';
+        const DEFAULT_COLOR = '#2a2a2a';
+        
+        // --- DOM ELEMENTS ---
+        const gridElement = document.getElementById('pixelGrid');
+        const colorPicker = document.getElementById('colorPicker');
+        const clearBtn = document.getElementById('clearBtn');
+        const eraserBtn = document.getElementById('eraserBtn');
+        const toast = document.getElementById('toast');
+
+        // --- STATE ---
+        let isDrawing = false;
+        let currentColor = colorPicker.value;
+        let isEraserMode = false;
+
+        // --- INITIALIZATION ---
+        function init() {
+            loadGrid();
+            setupEvents();
+        }
+
+        // --- CORE FUNCTIONS ---
+
+        // Créer ou charger la grille
+        function loadGrid() {
+            gridElement.innerHTML = '';
+            const savedData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || Array(GRID_SIZE * GRID_SIZE).fill(DEFAULT_COLOR);
+            
+            savedData.forEach((color, index) => {
+                const pixel = document.createElement('div');
+                pixel.classList.add('pixel');
+                pixel.dataset.index = index;
+                pixel.style.backgroundColor = color;
+                
+                // Event listeners pour chaque pixel (optimisé pour UX)
+                pixel.addEventListener('mousedown', (e) => {
+                    e.preventDefault(); // Empêche le drag & drop natif
+                    isDrawing = true;
+                    paintPixel(pixel);
+                });
+                
+                pixel.addEventListener('mouseenter', () => {
+                    if (isDrawing) paintPixel(pixel);
+                });
+
+                gridElement.appendChild(pixel);
+            });
+        }
+
+        // Peindre un pixel et sauvegarder
+        function paintPixel(pixel) {
+            if (!pixel) return;
+            const colorToApply = isEraserMode ? DEFAULT_COLOR : currentColor;
+            
+            // Optimisation: ne pas repeindre si c'est déjà la même couleur
+            if (pixel.style.backgroundColor === hexToRgb(colorToApply) || pixel.style.backgroundColor === colorToApply) return;
+
+            pixel.style.backgroundColor = colorToApply;
+            saveToStorage();
+        }
+
+        // Sauvegarde dans localStorage
+        function saveToStorage() {
+            const pixels = Array.from(gridElement.children).map(p => rgbToHex(p.style.backgroundColor));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(pixels));
+        }
+
+        // --- UTILITIES ---
+        
+        // Gestion globale de la souris (relâcher le clic n'importe où arrête le dessin)
+        function setupEvents() {
+            window.addEventListener('mouseup', () => {
+                if(isDrawing) {
+                    isDrawing = false;
+                    showToast(); // Feedback utilisateur
+                }
+            });
+
+            // Touch support for mobile
+            gridElement.addEventListener('touchstart', (e) => {
+                e.preventDefault(); // Prevent scrolling while drawing
+                isDrawing = true;
+                const touch = e.touches[0];
+                const target = document.elementFromPoint(touch.clientX, touch.clientY);
+                if (target && target.classList.contains('pixel')) {
+                    paintPixel(target);
+                }
+            }, { passive: false });
+
+            gridElement.addEventListener('touchmove', (e) => {
+                e.preventDefault(); // Prevent scrolling
+                if (!isDrawing) return;
+                const touch = e.touches[0];
+                const target = document.elementFromPoint(touch.clientX, touch.clientY);
+                if (target && target.classList.contains('pixel')) {
+                    paintPixel(target);
+                }
+            }, { passive: false });
+
+            window.addEventListener('touchend', () => {
+                if(isDrawing) {
+                    isDrawing = false;
+                    showToast();
+                }
+            });
+
+            colorPicker.addEventListener('input', (e) => {
+                currentColor = e.target.value;
+                isEraserMode = false;
+                eraserBtn.style.background = 'transparent';
+                eraserBtn.style.color = 'var(--text-main)';
+            });
+
+            eraserBtn.addEventListener('click', () => {
+                isEraserMode = !isEraserMode;
+                if(isEraserMode) {
+                    eraserBtn.style.background = 'var(--text-main)';
+                    eraserBtn.style.color = 'var(--bg-dark)';
+                } else {
+                    eraserBtn.style.background = 'transparent';
+                    eraserBtn.style.color = 'var(--text-main)';
+                }
+            });
+
+            clearBtn.addEventListener('click', () => {
+                if(confirm('Voulez-vous vraiment tout effacer ?')) {
+                    localStorage.removeItem(STORAGE_KEY);
+                    loadGrid();
+                }
+            });
+        }
+
+        function showToast() {
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        // Helper pour convertir RGB (retourné par le DOM) en Hex pour comparaison
+        function rgbToHex(col) {
+            if(col.charAt(0) === '#') return col;
+            // Si c'est vide ou transparent, c'est la couleur par défaut
+            if(!col || col === 'rgba(0, 0, 0, 0)') return DEFAULT_COLOR;
+            
+            let rgb = col.match(/\d+/g);
+            if (!rgb) return DEFAULT_COLOR;
+            
+            return "#" + ((1 << 24) + (parseInt(rgb[0]) << 16) + (parseInt(rgb[1]) << 8) + parseInt(rgb[2])).toString(16).slice(1);
+        }
+
+        function hexToRgb(hex) {
+            // Basic conversion pour comparaison simple
+            // Le navigateur convertit souvent hex en rgb automatiquement
+            return hex; 
+        }
+
+        // Démarrage
+        init();
+    </script>
+</body>
+</html>
